@@ -296,6 +296,17 @@ a.co:hover{border-bottom-color:var(--ink-40)}
 /* work tiles: pixel shimmer on hover (hover lab T1). Paper pixels sweep across the shot in Bayer order; no zoom. */
 .tiles .tile .media img,.tiles .tile:hover .media img{transform:none!important}
 .tiles .media canvas.shim{position:absolute;inset:0;width:100%;height:100%;z-index:2;image-rendering:pixelated;pointer-events:none}
+/* entrance + scroll motion (after shopify editions): intro rises in, tiles unmask as they scroll in, shots drift at their own depth, testimonials slide in */
+html.rv .pi>*{opacity:0;translate:0 16px;transition:opacity .9s cubic-bezier(.2,.7,.2,1),translate 1s cubic-bezier(.2,.7,.2,1)}
+html.rv .pi>.in{opacity:1;translate:0 0}
+html.rv .tiles .tile{opacity:0;translate:0 56px;transition:opacity .8s ease,translate 1.2s cubic-bezier(.16,1,.3,1)}
+html.rv .tiles .tile .media{clip-path:inset(14% 0 0 0);transition:clip-path 1.3s cubic-bezier(.16,1,.3,1)}
+html.rv .tiles .tile .media img{scale:1.07;transition:scale 1.5s cubic-bezier(.16,1,.3,1)}
+html.rv .tiles .tile.in{opacity:1;translate:0 0}
+html.rv .tiles .tile.in .media{clip-path:inset(0 0 0 0)}
+html.rv .tiles .tile.in .media img{scale:1}
+html.rv .g32 .w{opacity:0;translate:70px 0;transition:opacity .8s ease,translate 1.1s cubic-bezier(.16,1,.3,1)}
+html.rv .g32 .w.in{opacity:1;translate:0 0}
 </style></head><body><div class="skysw" role="group" aria-label="Sky"><button type="button" data-k="auto" data-n="Auto · India time" aria-label="Auto">A</button><button type="button" data-k="dawn" data-n="Dawn" aria-label="Dawn" style="--a:#5a60aa;--b:#e6968c"></button><button type="button" data-k="day" data-n="Day" aria-label="Day" style="--a:#286ed2;--b:#6eaaf0"></button><button type="button" data-k="golden" data-n="Golden hour" aria-label="Golden hour" style="--a:#c8783c;--b:#f6b464"></button><button type="button" data-k="dusk" data-n="Dusk" aria-label="Dusk" style="--a:#2e226c;--b:#965caa"></button><button type="button" data-k="night" data-n="Night" aria-label="Night" style="--a:#080a22;--b:#182054"></button></div><div class="band"><canvas class="sky live"></canvas></div>
 <main class="main" id="work"><div class="pi">    <div class="ident">
       <span class="tile-frame"><span class="tile"><img decoding="async" src="../../assets/datta.jpg" alt="Gurudatta Velivela"></span></span>
@@ -388,4 +399,18 @@ document.querySelectorAll('.tiles .tile').forEach(t=>{const m=t.querySelector('.
   for(let i=0;i<W;i++){const band=(1-Math.abs(i/W-c)*6)*.55;if(band<=0)continue;for(let j=0;j<H;j++)if(band>B[(j%4)*4+i%4]/16)x.fillRect(i,j,1,1)}
   if(p<1)raf=requestAnimationFrame(draw);else x.clearRect(0,0,W,H)}
  t.addEventListener('mouseenter',()=>{cancelAnimationFrame(raf);size();t0=performance.now();raf=requestAnimationFrame(draw)});});
-})();</script></body></html>
+})();</script><script>/* entrance + scroll motion */
+(function(){if(matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window))return;
+var R=document.documentElement;R.classList.add('rv');
+[].forEach.call(document.querySelectorAll('.pi>*'),function(el,i){setTimeout(function(){el.classList.add('in')},120+i*110)});
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;var el=e.target;io.unobserve(el);
+  var d=el.classList.contains('w')?[].indexOf.call(el.parentNode.children,el)*90:(el.closest('.col')&&el.closest('.col').previousElementSibling?140:0);
+  setTimeout(function(){el.classList.add('in')},Math.min(d,700))})},{threshold:.12,rootMargin:'0px 0px -6% 0px'});
+document.querySelectorAll('.tiles .tile,.g32 .w').forEach(function(el){io.observe(el)});
+/* depth: each shot drifts a little against the scroll, alternating speed per column */
+if(matchMedia('(hover:none)').matches)return;
+var imgs=[].slice.call(document.querySelectorAll('.tiles .media img')),tick=false;
+function f(){tick=false;var h=innerHeight;imgs.forEach(function(im,i){var r=im.parentNode.getBoundingClientRect();if(r.bottom<0||r.top>h)return;
+  var p=(r.top+r.height/2-h/2)/h,k=im.closest('.col')&&im.closest('.col').previousElementSibling?14:9;im.style.translate='0 '+(p*-k).toFixed(1)+'px'})}
+addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(f)}},{passive:true});f()})();
+</script></body></html>
